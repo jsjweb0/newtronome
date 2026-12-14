@@ -239,6 +239,11 @@ export function useSoundCloudWidget(playlistUrl: string) {
 
       const loadVersion = ++widgetLoadVersionRef.current;
 
+      const isCurrentLoad = () =>
+        widgetRef.current === widget &&
+        widgetLoadVersionRef.current === loadVersion &&
+        currentRequestRef.current === request;
+
       setWidgetError(null);
       setPlaylistStatus('loading');
       startLoadTimer(loadVersion);
@@ -251,12 +256,8 @@ export function useSoundCloudWidget(playlistUrl: string) {
       setDuration(selectedTrack.durationMs / 1000);
 
       const confirmLoadedTrack = () => {
-        if (
-          widgetRef.current !== widget ||
-          widgetLoadVersionRef.current !== loadVersion ||
-          currentRequestRef.current !== request ||
-          !usePlayerStore.getState().isPlaybackLoading
-        ) {
+        if (!isCurrentLoad() ||
+          !usePlayerStore.getState().isPlaybackLoading) {
           return;
         }
 
@@ -267,10 +268,7 @@ export function useSoundCloudWidget(playlistUrl: string) {
         );
 
         widget.getCurrentSound((sound) => {
-          if (
-            widgetRef.current !== widget ||
-            widgetLoadVersionRef.current !== loadVersion ||
-            currentRequestRef.current !== request ||
+          if (!isCurrentLoad() ||
             !usePlayerStore.getState().isPlaybackLoading
           ) {
             return;
@@ -304,12 +302,7 @@ export function useSoundCloudWidget(playlistUrl: string) {
             usePlayerStore.getState().tracks.length === 0 ? 'empty' : 'ready'
           );
 
-          if (
-            widgetRef.current === widget &&
-            widgetLoadVersionRef.current === loadVersion &&
-            currentRequestRef.current === request &&
-            request.playAfterLoad
-          ) {
+          if (isCurrentLoad() && request.playAfterLoad) {
             widget.play();
           }
         });
@@ -704,6 +697,11 @@ export function useSoundCloudWidget(playlistUrl: string) {
 
         currentRequestRef.current = request;
 
+        const isCurrentLoad = () =>
+          widgetRef.current === widget &&
+          widgetLoadVersionRef.current === loadVersion &&
+          currentRequestRef.current === request;
+
         bookmarkRequestRef.current = {
           id: loadVersion,
           reported: false,
@@ -723,20 +721,10 @@ export function useSoundCloudWidget(playlistUrl: string) {
           auto_play: false,
 
           callback: () => {
-            if (
-              widgetRef.current !== widget ||
-              widgetLoadVersionRef.current !== loadVersion ||
-              currentRequestRef.current !== request
-            ) return;
+            if (!isCurrentLoad()) return;
 
             widget.getCurrentSound((sound) => {
-              if (
-                widgetRef.current !== widget ||
-                widgetLoadVersionRef.current !== loadVersion ||
-                currentRequestRef.current !== request
-              ) {
-                return;
-              }
+              if (!isCurrentLoad()) return;
 
               const resolvedTrack = mapSoundCloudWidgetTrack(sound);
 
@@ -772,12 +760,7 @@ export function useSoundCloudWidget(playlistUrl: string) {
                 return;
               }
 
-              if (
-                widgetRef.current === widget &&
-                widgetLoadVersionRef.current === loadVersion &&
-                currentRequestRef.current === request &&
-                request.playAfterLoad
-              ) {
+              if (isCurrentLoad() && request.playAfterLoad) {
                 widget.play();
               }
             });
